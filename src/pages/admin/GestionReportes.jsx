@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { ChevronDown, Download, Plus, Search, UserPlus } from "lucide-react";
+import { ChevronDown, Download, FileSpreadsheet, Plus, Search, UserPlus } from "lucide-react";
 import Cargando from "../../components/ui/Cargando.jsx";
 import ErrorCarga from "../../components/ui/ErrorCarga.jsx";
 import InsigniaEstado from "../../components/ui/InsigniaEstado.jsx";
@@ -8,6 +8,7 @@ import IconoTipo from "../../components/ui/IconoTipo.jsx";
 import { boton, campo, tarjeta } from "../../components/ui/estilos.js";
 import { ESTADOS, TIPOS } from "../../data/catalogos.js";
 import { descargarCsv } from "../../data/exportarCsv.js";
+import { descargarExcel } from "../../data/exportarExcel.js";
 import { useConsulta } from "../../hooks/useConsulta.js";
 import { mensajeError } from "../../servicios/errores.js";
 import {
@@ -60,6 +61,7 @@ function GestionReportes() {
   const [trabajando, setTrabajando] = useState(false);
   const [mensaje, setMensaje] = useState({ tipo: "", texto: "" });
   const [nuevaCuadrilla, setNuevaCuadrilla] = useState(null); // null = cerrado, texto = abierto
+  const [generandoExcel, setGenerandoExcel] = useState(false);
 
   const cuadrillaElegida = cuadrillaLote || String(cuadrillas[0]?.id ?? "");
 
@@ -107,6 +109,18 @@ function GestionReportes() {
     }
   };
 
+  const exportarExcel = async () => {
+    setGenerandoExcel(true);
+    setMensaje({ tipo: "", texto: "" });
+    try {
+      await descargarExcel(visibles);
+    } catch {
+      setMensaje({ tipo: "error", texto: "No pudimos generar el archivo de Excel. Inténtalo de nuevo." });
+    } finally {
+      setGenerandoExcel(false);
+    }
+  };
+
   const guardarCuadrilla = async (e) => {
     e.preventDefault();
     if (!nuevaCuadrilla?.trim()) return;
@@ -140,10 +154,21 @@ function GestionReportes() {
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">Gestión de reportes</h1>
           <p className="mt-1.5 text-[15px] text-texto-2">Consulta, clasifica y gestiona los daños viales reportados por la ciudadanía.</p>
         </div>
-        <button type="button" onClick={() => descargarCsv(visibles)} disabled={visibles.length === 0} className={`${boton.secundario} h-11`}>
-          <Download className="size-4" aria-hidden="true" />
-          Exportar listado (CSV)
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={exportarExcel}
+            disabled={visibles.length === 0 || generandoExcel}
+            className={`${boton.secundario} h-11`}
+          >
+            <FileSpreadsheet className="size-4" aria-hidden="true" />
+            {generandoExcel ? "Generando…" : "Exportar a Excel"}
+          </button>
+          <button type="button" onClick={() => descargarCsv(visibles)} disabled={visibles.length === 0} className={`${boton.secundario} h-11`}>
+            <Download className="size-4" aria-hidden="true" />
+            CSV
+          </button>
+        </div>
       </div>
 
       {mensaje.texto && (

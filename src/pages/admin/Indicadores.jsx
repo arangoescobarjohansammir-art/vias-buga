@@ -6,6 +6,7 @@ import InsigniaEstado from "../../components/ui/InsigniaEstado.jsx";
 import { boton, campo, tarjeta } from "../../components/ui/estilos.js";
 import { ESTADOS, ORDEN_ESTADOS, PERIODOS, TIPOS, formatearCoordenadas } from "../../data/catalogos.js";
 import { descargarCsv } from "../../data/exportarCsv.js";
+import { descargarExcel } from "../../data/exportarExcel.js";
 import { useConsulta } from "../../hooks/useConsulta.js";
 import {
   etiquetaUbicacion,
@@ -68,6 +69,7 @@ function Indicadores() {
   const [zonaId, setZonaId] = useState("todas");
   const [periodoId, setPeriodoId] = useState("90d");
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [errorExcel, setErrorExcel] = useState(false);
 
   const periodo = PERIODOS.find((p) => p.id === periodoId);
   const { datos: zonasDatos } = useConsulta(() => listarZonas().catch(() => []), ["zonas"]);
@@ -118,12 +120,24 @@ function Indicadores() {
                 <button
                   type="button"
                   onClick={() => {
+                    setMenuAbierto(false);
+                    descargarExcel(filtrados).catch(() => setErrorExcel(true));
+                  }}
+                  className="w-full cursor-pointer px-4 py-2.5 text-left text-sm font-semibold hover:bg-superficie-3"
+                >
+                  Excel (.xlsx)
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
                     descargarCsv(filtrados);
                     setMenuAbierto(false);
                   }}
                   className="w-full cursor-pointer px-4 py-2.5 text-left text-sm font-semibold hover:bg-superficie-3"
                 >
-                  CSV (abre en Excel)
+                  CSV
                 </button>
               </li>
               <li>
@@ -142,6 +156,12 @@ function Indicadores() {
           )}
         </div>
       </div>
+
+      {errorExcel && (
+        <p role="alert" className="mt-4 rounded-xl border border-borde bg-superficie px-4 py-3 text-sm font-semibold text-red-600">
+          No pudimos generar el archivo de Excel. Inténtalo de nuevo.
+        </p>
+      )}
 
       <section aria-label="Filtros" className={`${tarjeta} mt-6 grid gap-4 p-4 sm:grid-cols-2 sm:p-5`}>
         <Selector etiqueta="Comuna / Corregimiento" valor={zonaId} onCambio={setZonaId}>
